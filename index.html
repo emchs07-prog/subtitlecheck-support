@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>字幕チェック帳｜動画を見ながら、字幕の直す所を書き留める Mac アプリ</title>
+<!-- 検索向けの設定（ここから） -->
+<meta name="description" content="動画を止めると、その時刻と字幕が自動で入る。字幕や読み上げの直す所を書き留めて、一覧にして渡せる Mac アプリ。使い方とよくある質問。">
+<link rel="canonical" href="https://emchs07-prog.github.io/subtitlecheck-support/">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "字幕チェック帳", "operatingSystem": "macOS", "applicationCategory": "MultimediaApplication", "description": "動画を止めると、その時刻と字幕が自動で入る。字幕や読み上げの直す所を書き留めて、一覧にして渡せる Mac アプリ。", "url": "https://emchs07-prog.github.io/subtitlecheck-support/", "author": {"@type": "Person", "name": "Hideki Sato", "url": "https://emchs07-prog.github.io/"}}</script>
+<!-- 検索向けの設定（ここまで） -->
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg:#ffffff; --bg2:#f5f7fb; --card:#ffffff; --text:#14171f; --mute:#5b6475; --line:#e3e7ef;
+    --accent:#d9631f; --accent2:#2b3d63; --code:#0b0d12; --codetext:#e8ecf3; --shadow:0 10px 30px rgba(20,30,60,.08);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#0b0d12; --bg2:#11151d; --card:#151a23; --text:#e9edf5; --mute:#9aa4b6; --line:#232a36;
+            --accent:#f59a5c; --accent2:#9fb4e0; --shadow:0 10px 30px rgba(0,0,0,.35); }
+  }
+  * { box-sizing:border-box; }
+  html { scroll-behavior:smooth; scroll-padding-top:72px; }
+  body { margin:0; background:var(--bg); color:var(--text); line-height:1.8;
+         font-family:-apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+         -webkit-font-smoothing:antialiased; }
+  a { color:var(--accent); }
+  img { max-width:100%; height:auto; }
+  .wrap { max-width:1040px; margin:0 auto; padding:0 24px; }
+  /* 上の帯 */
+  .top { position:sticky; top:0; z-index:10; backdrop-filter:saturate(180%) blur(14px); -webkit-backdrop-filter:saturate(180%) blur(14px);
+         background:color-mix(in srgb, var(--bg) 82%, transparent); border-bottom:1px solid var(--line); }
+  .top .wrap { display:flex; align-items:center; gap:16px; height:56px; }
+  .brand { display:flex; align-items:center; gap:10px; font-weight:700; text-decoration:none; color:var(--text); white-space:nowrap; }
+  .brand img { width:28px; height:28px; border-radius:7px; }
+  .top nav { margin-left:auto; display:flex; gap:4px; overflow-x:auto; scrollbar-width:none; }
+  .top nav a { color:var(--mute); text-decoration:none; font-size:.88rem; padding:6px 10px; border-radius:8px; white-space:nowrap; }
+  .top nav a:hover { color:var(--text); background:var(--bg2); }
+  /* 先頭 */
+  .hero { position:relative; overflow:hidden; text-align:center; padding:72px 0 40px; }
+  .hero::before { content:""; position:absolute; inset:-30% -10% auto; height:120%; z-index:-1; filter:blur(20px);
+    background:radial-gradient(40% 45% at 30% 35%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 70%),
+               radial-gradient(35% 40% at 72% 30%, color-mix(in srgb, var(--accent2) 18%, transparent), transparent 70%); }
+  .hero .icon { width:112px; height:112px; border-radius:25px; box-shadow:var(--shadow); }
+  .hero h1 { font-size:clamp(2.4rem, 6vw, 3.6rem); line-height:1.15; margin:20px 0 4px; letter-spacing:-.01em; font-weight:800; }
+  .hero .yomi { color:var(--mute); font-size:.9rem; margin:0; }
+  .hero .sub { font-size:clamp(1.15rem, 2.6vw, 1.5rem); font-weight:700; margin:14px 0 10px;
+    background:linear-gradient(90deg, var(--accent), var(--accent2)); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  .hero .lead { max-width:36em; margin:0 auto; color:var(--mute); }
+  .chips { display:flex; justify-content:center; flex-wrap:wrap; gap:8px; margin:20px 0 0; padding:0; list-style:none; }
+  .chips li { font-size:.82rem; font-weight:600; color:var(--mute); border:1px solid var(--line); background:var(--card); border-radius:999px; padding:3px 12px; }
+  .btns { display:flex; justify-content:center; flex-wrap:wrap; gap:12px; margin:28px 0 0; }
+  .btn { display:inline-flex; align-items:center; gap:8px; font-weight:700; text-decoration:none; border-radius:12px; padding:12px 22px; }
+  .btn.primary { background:var(--text); color:var(--bg); }
+  .btn.ghost { border:1px solid var(--line); color:var(--text); background:var(--card); }
+  .btn:hover { opacity:.88; }
+  .shot-hero { margin:48px auto 0; max-width:960px; }
+  .shot-hero img, .gallery img { display:block; width:100%; border-radius:12px; border:1px solid var(--line); box-shadow:var(--shadow); }
+  .note { max-width:44em; margin:28px auto 0; font-size:.88rem; color:var(--mute); text-align:center; }
+  /* 節 */
+  section.block { padding:64px 0; }
+  section.block.alt { background:var(--bg2); }
+  .eyebrow { display:block; text-align:center; font-size:.78rem; font-weight:700; letter-spacing:.12em; color:var(--accent); margin:0 0 6px; }
+  h2 { text-align:center; font-size:clamp(1.5rem, 3.4vw, 2rem); line-height:1.35; margin:0 0 12px; }
+  .intro { text-align:center; color:var(--mute); max-width:38em; margin:0 auto 36px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(280px, 1fr)); gap:16px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:22px 22px 18px; }
+  .card .ic { display:inline-grid; place-items:center; width:40px; height:40px; border-radius:11px; font-size:1.2rem;
+              background:color-mix(in srgb, var(--accent) 14%, transparent); }
+  .card h3 { font-size:1.06rem; margin:12px 0 6px; line-height:1.5; }
+  .card p { margin:0; color:var(--mute); font-size:.94rem; }
+  .card .tag { display:inline-block; font-size:.72rem; font-weight:700; color:var(--accent2); margin-left:6px; vertical-align:2px; }
+  .codes { display:flex; flex-wrap:wrap; justify-content:center; gap:8px; margin:28px 0 0; padding:0; list-style:none; }
+  .codes li { font-family:Menlo, ui-monospace, monospace; font-size:.85rem; background:var(--code); color:var(--codetext); border-radius:8px; padding:4px 12px; }
+  /* 画面 */
+  .gallery { display:grid; grid-auto-flow:column; grid-auto-columns:min(82%, 720px); gap:16px; overflow-x:auto; scroll-snap-type:x mandatory; padding:4px 4px 16px; }
+  .gallery figure { margin:0; scroll-snap-align:center; }
+  .gallery.phone { grid-auto-columns:min(56%, 240px); }
+  .gallery figcaption { font-size:.88rem; color:var(--mute); margin-top:10px; text-align:center; }
+  .gallery-label { font-weight:700; margin:32px 0 12px; }
+  /* 使い方 */
+  .how { display:grid; grid-template-columns:repeat(auto-fit, minmax(300px, 1fr)); gap:16px; }
+  .how .card h3 { margin-top:0; font-size:1.15rem; }
+  .how ol { margin:0; padding-left:1.3em; }
+  .how li { margin:0 0 8px; }
+  kbd { font-family:-apple-system, sans-serif; font-size:.82em; border:1px solid var(--line); border-bottom-width:2px; border-radius:6px; padding:0 6px; background:var(--bg2); }
+  .md-list { max-width:760px; margin:0 auto; padding-left:1.3em; }
+  .md-list li { margin:0 0 10px; }
+  .for { display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:12px; max-width:860px; margin:0 auto; padding:0; list-style:none; }
+  .for li { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px 16px; font-weight:600; }
+  .for li::before { content:"✓"; color:var(--accent); margin-right:8px; }
+  /* よくある質問 */
+  .faq { max-width:780px; margin:0 auto; }
+  .faq details { background:var(--card); border:1px solid var(--line); border-radius:14px; margin:0 0 10px; }
+  .faq summary { cursor:pointer; list-style:none; padding:16px 48px 16px 20px; font-weight:700; position:relative; }
+  .faq summary::-webkit-details-marker { display:none; }
+  .faq summary::after { content:"+"; position:absolute; right:20px; top:50%; transform:translateY(-50%); font-size:1.3rem; color:var(--mute); }
+  .faq details[open] summary::after { content:"−"; }
+  .faq .a { padding:0 20px 16px; color:var(--mute); }
+  .faq .a p { margin:0 0 8px; }
+  /* お問い合わせ */
+  .contact { max-width:640px; margin:0 auto; text-align:center; }
+  .contact .card { padding:28px; }
+  .contact p { margin:0 0 10px; }
+  .other-apps { max-width:780px; margin:0 auto !important; padding:56px 24px 0; }
+  .other-apps h2 { margin-bottom:4px; }
+  .other-apps > p { text-align:center; }
+  .other-apps ul { display:grid; grid-template-columns:repeat(auto-fill, minmax(320px, 1fr)); gap:4px 20px; }
+  .other-apps li { line-height:1.5; }
+  footer { text-align:center; color:var(--mute); font-size:.85rem; padding:40px 24px 56px; margin-top:56px; border-top:1px solid var(--line); }
+  @media (max-width:640px) { .top nav { display:none; } .hero { padding-top:48px; } section.block { padding:48px 0; } }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior:auto; } }
+  .en { padding-top:24px; }
+  .en-sep { border:0; border-top:1px solid var(--line); margin:64px 0 0; }
+  .en .how { grid-template-columns:1fr; max-width:780px; margin:0 auto; }
+  .keys { display:grid; grid-template-columns:repeat(auto-fill, minmax(420px, 1fr)); gap:16px; align-items:start; }
+  .keys h3 { margin:0 0 10px; font-size:1.05rem; }
+  .keys table { width:100%; border-collapse:collapse; font-size:.92rem; }
+  .keys th { text-align:left; white-space:nowrap; padding:6px 14px 6px 0; vertical-align:top; font-weight:400; }
+  .keys td { padding:6px 0; color:var(--mute); border-bottom:1px solid var(--line); }
+  .keys tr:last-child td { border-bottom:0; }
+  .keys-note { text-align:center; color:var(--mute); font-size:.9rem; margin:20px auto 0; max-width:44em; }
+  @media (max-width:640px) { .keys { grid-template-columns:1fr; } }
+  .notecard { display:block; text-align:left; text-decoration:none; color:var(--text); transition:transform .15s ease; }
+  .notecard:hover { transform:translateY(-2px); }
+  .nc-site { display:inline-block; font-size:.75rem; font-weight:700; color:var(--bg); background:var(--text); border-radius:6px; padding:1px 8px; }
+  .nc-title { display:block; font-weight:700; font-size:1.1rem; line-height:1.5; margin:10px 0 6px; }
+  .nc-lead { display:block; color:var(--mute); font-size:.92rem; }
+  .nc-go { display:block; color:var(--accent); font-weight:700; margin-top:10px; }
+  .btn.soon { background:var(--bg2); color:var(--mute); border:1px dashed var(--line); cursor:default; }
+  .pro { max-width:860px; margin:0 auto; display:grid; grid-template-columns:repeat(auto-fit, minmax(300px, 1fr)); gap:16px; }
+  .pro .card h3 { margin-top:0; }
+  .pro ul { margin:0; padding-left:1.2em; } .pro li { margin:0 0 8px; }
+  .pro .price { display:inline-block; font-size:.75rem; font-weight:700; border-radius:999px; padding:1px 10px; margin-left:8px; vertical-align:3px; }
+  .pro .free .price { background:var(--bg2); color:var(--mute); border:1px solid var(--line); }
+  .pro .paid { border-color:color-mix(in srgb, var(--accent) 45%, var(--line)); }
+  .pro .paid .price { background:var(--accent); color:#fff; }
+</style>
+<!-- 紹介カード（OGP）は HidekiSideBiz が og.png と一緒に入れる -->
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="brand" href="#"><img src="img/icon.png" alt="" width="28" height="28">字幕チェック帳</a>
+  <nav aria-label="ページ内の移動"><a href="#features">特長</a><a href="#start">はじめに</a><a href="#checks">確かめる所の一覧</a><a href="#pro">プロ機能</a><a href="#faq">よくある質問</a><a href="#contact">お問い合わせ</a></nav>
+</div></header>
+
+<main>
+<section class="hero"><div class="wrap">
+  <img class="icon" src="img/icon.png" alt="字幕チェック帳のアイコン" width="112" height="112">
+  <h1>字幕チェック帳</h1>
+  <p class="sub">止めたら、時刻と字幕がもう入っている。</p>
+  <p class="lead">動画を見ながら、字幕や読み上げの直す所を書き留めて、一覧にして渡すための Mac アプリです。動画を止めると、その時刻とそのとき出ている字幕が自動で入るので、気づいたことを書くだけで済みます。</p>
+  <ul class="chips"><li>Mac</li><li>.srt / .vtt の字幕に対応</li><li>基本の機能は無料</li><li>プロ機能は買い切り</li><li>データの収集なし</li></ul>
+  <div class="btns">
+    <span class="btn soon" aria-disabled="true">まもなく App Store で公開</span>
+    <a class="btn ghost" href="#start">はじめに</a>
+  </div>
+<!-- スクリーンショットができたら、ここに <figure class="shot-hero"> と「画面」の節（id="screens"）を入れる -->
+</div></section>
+
+<section class="block alt" id="features"><div class="wrap">
+  <span class="eyebrow">FEATURES</span>
+  <h2>見て、止めて、書いて、渡す</h2>
+  <p class="intro">字幕を作る道具ではなく、できあがった動画を確かめて、直す所を人に伝えるための道具です。</p>
+  <div class="grid">
+    <div class="card"><span class="ic" aria-hidden="true">⏸️</span><h3>止めると、時刻と字幕が入る</h3><p>動画と同じ名前の字幕ファイル（.srt / .vtt）を自動で読み込みます。止めた時刻と、そのとき出ている字幕が右の欄に入ります。言い終わってから止めても、少し前の字幕を拾います。</p></div>
+    <div class="card"><span class="ic" aria-hidden="true">🖱️</span><h3>字幕をなぞって選ぶ</h3><p>字幕の欄をマウスでなぞると、選んだ文字が「該当の文字」に入り、次の欄にカーソルが移ります。打ち直す手間がありません。</p></div>
+    <div class="card"><span class="ic" aria-hidden="true">📝</span><h3>種類を選んで、文にする</h3><p>誤字・読み違い・聞き取れない・タイミング・その他から選び、2つの欄を埋めると「『構成』は『校正』の誤り」のような1件の文になります。種類は自分で足したり名前を変えたりできます。</p></div>
+    <div class="card"><span class="ic" aria-hidden="true">⌨️</span><h3>手を止めずに続けられる</h3><p>Return で追加して続きを再生。スペースで再生と一時停止。1秒・5秒の送り戻しと、1.5倍・2倍の再生もあります。</p></div>
+    <div class="card"><span class="ic" aria-hidden="true">📋</span><h3>まとめてコピーして渡す</h3><p>「コピー」で、メモ全部が「1:23 【誤字】…（字幕: …）」の形の文になります。メールやチャット、AI への依頼にそのまま貼れます。</p></div>
+    <div class="card"><span class="ic" aria-hidden="true">📄</span><h3>PDF に書き出す<span class="tag">プロ機能</span></h3><p>止めた場面の画像付きで、メモの一覧を PDF にできます。字幕の位置や見た目の指摘も伝わります。テキスト・CSV にも書き出せます。</p></div>
+  </div>
+</div></section>
+
+<section class="block" id="start"><div class="wrap">
+  <span class="eyebrow">GETTING STARTED</span>
+  <h2>はじめに</h2>
+  <div class="how">
+    <div class="card"><h3>1. 動画を開く</h3><ol>
+      <li>動画（.mp4 / .mov）をウインドウにドロップします。上部メニューの「ファイル」→「動画を開く…」でも開けます。</li>
+      <li>動画と同じ名前の字幕ファイル（例: 動画.mp4 なら 動画.srt）が同じフォルダにあれば、自動で読み込みます。</li>
+      <li>名前が違う字幕は、「ファイル」→「字幕を読み込む…」で選ぶか、動画と一緒にドロップしてください。</li>
+    </ol></div>
+    <div class="card"><h3>2. 止めて書く</h3><ol>
+      <li>スペースで再生し、気になった所でもう一度スペースを押して止めます。</li>
+      <li>右に出た字幕をなぞって「該当の文字」を選び、2つ目の欄に正しい形を書きます。</li>
+      <li>Return を押すとメモに追加され、続きが再生されます。</li>
+      <li>最後に右下の「コピー」を押して、相手に貼り付けます。</li>
+    </ol></div>
+  </div>
+</div></section>
+
+<section class="block alt" id="checks"><div class="wrap">
+  <span class="eyebrow">CHECK LIST</span>
+  <h2>確かめる所の一覧</h2>
+  <p class="intro">直してもらった動画を見直すときのための一覧です。直した人から届いた一覧を読み込むと、その場面へ一発で飛べて、確かめた所にチェックを付けられます。</p>
+  <div class="how">
+    <div class="card"><h3>一覧の書き方</h3><p style="margin:0 0 8px;">1行に1か所、時刻から書きます。字幕の一部を添えると、時刻が少しずれていても、その字幕の頭へ飛びます。</p>
+      <ul class="codes" style="justify-content:flex-start;"><li>1:23 言い回しを直した（字幕: 今日は確認を）</li><li>2:05 句読点を足した</li></ul></div>
+    <div class="card"><h3>入れ方</h3><ol>
+      <li>一覧をコピーして「一覧を貼る」を押す</li>
+      <li>テキストファイルを「読み込む…」で選ぶ</li>
+      <li>動画と同じ名前のテキストファイル（例: 動画.txt）を動画の隣に置いておくと、開いたときに自動で入ります</li>
+    </ol></div>
+  </div>
+</div></section>
+
+<section class="block" id="pro"><div class="wrap">
+  <span class="eyebrow">PRO</span>
+  <h2>無料の機能とプロ機能</h2>
+  <p class="intro">見て・止めて・書いて・コピーするまでは、すべて無料です。プロ機能は一度購入すれば、そのあとずっと使えます。月額ではありません。</p>
+  <div class="pro">
+    <div class="card free"><h3>無料<span class="price">基本</span></h3><ul>
+      <li>動画を開く・字幕（.srt / .vtt）を読む</li>
+      <li>止めると時刻と字幕が入る、字幕をなぞって選ぶ</li>
+      <li>メモの種類の選択と編集</li>
+      <li>メモの一覧・コピー</li>
+      <li>確かめる所の一覧</li>
+    </ul></div>
+    <div class="card paid"><h3>プロ機能<span class="price">買い切り</span></h3><ul>
+      <li>書き出し（PDF・テキスト・CSV）</li>
+      <li>メモに止めた場面の画像を付ける（PDF にも画像付きで載る）</li>
+    </ul><p style="color:var(--mute);font-size:.9rem;margin:10px 0 0;">購入は上部メニューの「字幕チェック帳」→「プロ機能…」から。同じ Apple アカウントの Mac なら「購入を復元」でいつでも使えます。</p></div>
+  </div>
+</div></section>
+
+<section class="block alt" id="faq"><div class="wrap">
+  <span class="eyebrow">FAQ</span>
+  <h2>よくある質問</h2>
+  <div class="faq">
+    <details><summary>字幕が出ません</summary><div class="a"><p>字幕ファイルの名前が動画と同じか確かめてください（拡張子だけが違う形。例: 動画.mp4 と 動画.srt）。名前が違うときは、上部メニューの「ファイル」→「字幕を読み込む…」で選べます。読めるのは SubRip（.srt）と WebVTT（.vtt）です。</p></div></details>
+    <details><summary>動画に焼き込まれた字幕（画面の文字）も読めますか？</summary><div class="a"><p>読めません。字幕ファイル（.srt / .vtt）から読みます。字幕ファイルが無くても、時刻付きのメモとしては使えます。</p></div></details>
+    <details><summary>字幕ファイルや動画を書き換えますか？</summary><div class="a"><p>書き換えません。読むだけです。メモは別に保存します。</p></div></details>
+    <details><summary>メモはどこに保存されますか？</summary><div class="a"><p>お使いの Mac の中の、このアプリ専用の保管場所に、動画ごとに自動で保存します。同じ動画を開き直すと、前のメモが出てきます。動画を別のフォルダへ移すと、別の動画として扱います。</p></div></details>
+    <details><summary>メモを書いている途中でスペースを押すと、再生されてしまいませんか？</summary><div class="a"><p>入力欄に文字があるときや、日本語を変換している途中は、スペースは文字の入力に使います。欄が空のときだけ再生と一時停止になります。</p></div></details>
+    <details><summary>メモの種類を変えたい</summary><div class="a"><p>種類の右にあるボタン（または「編集」メニューの「メモの種類を編集…」）で、種類の追加・名前の変更・並べ替えと、組み立てる文の形を変えられます。</p></div></details>
+    <details><summary>通信はしますか？</summary><div class="a"><p>しません。動画・字幕・メモはお使いの Mac の中だけで扱い、データも集めません。</p></div></details>
+    <details><summary>別の Mac でもプロ機能を使えますか？</summary><div class="a"><p>同じ Apple アカウントでサインインしている Mac なら、「プロ機能…」の画面で「購入を復元」を押すと使えます。追加の支払いはありません。</p></div></details>
+  </div>
+</div></section>
+
+<section class="block" id="contact"><div class="wrap contact">
+  <span class="eyebrow">CONTACT</span>
+  <h2>お問い合わせ</h2>
+  <div class="card">
+    <p>不具合のご報告やご要望は、メールでお気軽にどうぞ。</p>
+    <p><a class="btn ghost" href="mailto:emc.hs07@gmail.com">emc.hs07@gmail.com</a></p>
+    <p style="font-size:.9rem;color:var(--mute);margin:14px 0 0;">字幕チェック帳はデータを集めません。くわしくは <a href="privacy.html">プライバシーポリシー</a> をご覧ください。</p>
+  </div>
+</div></section>
+</main>
+
+<!-- この作者のほかのアプリ（ここから） -->
+<section class="other-apps" style="margin-top:3rem;">
+<h2>この作者のほかのアプリ</h2>
+<p><a href="https://emchs07-prog.github.io/">アプリの一覧を見る</a></p>
+<ul style="padding:0;margin:1rem 0 0;">
+<li style="display:flex;gap:10px;align-items:center;margin:0 0 10px;list-style:none;"><img src="https://emchs07-prog.github.io/icons/mojiatelier-support.png" alt="" width="36" height="36" style="border-radius:9px;flex:none;"><span><a href="https://emchs07-prog.github.io/mojiatelier-support/">文字アトリエ</a><br><span style="font-size:.85em;opacity:.75;">すぐ起動して、すぐ書けるテキストエディタ</span></span></li>
+<li style="display:flex;gap:10px;align-items:center;margin:0 0 10px;list-style:none;"><img src="https://emchs07-prog.github.io/icons/pdfpageworkshop-support.png" alt="" width="36" height="36" style="border-radius:9px;flex:none;"><span><a href="https://emchs07-prog.github.io/pdfpageworkshop-support/">PDF PageRebind</a><br><span style="font-size:.85em;opacity:.75;">PDF の結合・並べ替え・回転・抜き出しを、ページを見ながら</span></span></li>
+<li style="display:flex;gap:10px;align-items:center;margin:0 0 10px;list-style:none;"><img src="https://emchs07-prog.github.io/icons/futamado-support.png" alt="" width="36" height="36" style="border-radius:9px;flex:none;"><span><a href="https://emchs07-prog.github.io/futamado-support/">Futamado</a><br><span style="font-size:.85em;opacity:.75;">キーボードだけでファイルを整理できる2画面のファイラー</span></span></li>
+<li style="display:flex;gap:10px;align-items:center;margin:0 0 10px;list-style:none;"><img src="https://emchs07-prog.github.io/icons/cellstay-support.png" alt="" width="36" height="36" style="border-radius:9px;flex:none;"><span><a href="https://emchs07-prog.github.io/cellstay-support/">CellStay</a><br><span style="font-size:.85em;opacity:.75;">CSV を開いたときの形のまま直せます</span></span></li>
+<li style="display:flex;gap:10px;align-items:center;margin:0 0 10px;list-style:none;"><img src="https://emchs07-prog.github.io/icons/photoparcel-support.png" alt="" width="36" height="36" style="border-radius:9px;flex:none;"><span><a href="https://emchs07-prog.github.io/photoparcel-support/">PhotoParcel</a><br><span style="font-size:.85em;opacity:.75;">サムネイルを見ながら、写真をフォルダへサッと振り分け</span></span></li>
+<li style="display:flex;gap:10px;align-items:center;margin:0 0 10px;list-style:none;"><img src="https://emchs07-prog.github.io/icons/photoparcel-select-support.png" alt="" width="36" height="36" style="border-radius:9px;flex:none;"><span><a href="https://emchs07-prog.github.io/photoparcel-select-support/">PhotoParcel Select</a><br><span style="font-size:.85em;opacity:.75;">RAW の写真のセレクトを、キーだけで</span></span></li>
+<li style="display:flex;gap:10px;align-items:center;margin:0 0 10px;list-style:none;"><img src="https://emchs07-prog.github.io/icons/chaptan.png" alt="" width="36" height="36" style="border-radius:9px;flex:none;"><span><a href="https://emchs07-prog.github.io/chaptan/">チャプたん</a><br><span style="font-size:.85em;opacity:.75;">動画のチャプターを正しく作るための道具</span></span></li>
+<li style="display:flex;gap:10px;align-items:center;margin:0 0 10px;list-style:none;"><img src="https://emchs07-prog.github.io/icons/chaptanbookmark.png" alt="" width="36" height="36" style="border-radius:9px;flex:none;"><span><a href="https://emchs07-prog.github.io/chaptanbookmark/">チャプたんブックマーク</a><br><span style="font-size:.85em;opacity:.75;">動画をフォルダの中のフォルダで整理</span></span></li>
+<li style="display:flex;gap:10px;align-items:center;margin:0 0 10px;list-style:none;"><img src="https://emchs07-prog.github.io/icons/midiatelier-support.png" alt="" width="36" height="36" style="border-radius:9px;flex:none;"><span><a href="https://emchs07-prog.github.io/midiatelier-support/">MIDIアトリエ</a><br><span style="font-size:.85em;opacity:.75;">鍵盤がなくても、パソコンのキーボードで曲を打ち込めます</span></span></li>
+<li style="display:flex;gap:10px;align-items:center;margin:0 0 10px;list-style:none;"><img src="https://emchs07-prog.github.io/icons/jimudentaku-support.png" alt="" width="36" height="36" style="border-radius:9px;flex:none;"><span><a href="https://emchs07-prog.github.io/jimudentaku-support/">事務電卓</a><br><span style="font-size:.85em;opacity:.75;">机の上の実務電卓と同じ使い勝手</span></span></li>
+<li style="display:flex;gap:10px;align-items:center;margin:0 0 10px;list-style:none;"><img src="https://emchs07-prog.github.io/icons/tecola.png" alt="" width="36" height="36" style="border-radius:9px;flex:none;"><span><a href="https://emchs07-prog.github.io/tecola/">Tecola</a><br><span style="font-size:.85em;opacity:.75;">システム手帳風の週間カレンダー</span></span></li>
+<li style="display:flex;gap:10px;align-items:center;margin:0 0 10px;list-style:none;"><img src="https://emchs07-prog.github.io/icons/goodsordermatome-support.png" alt="" width="36" height="36" style="border-radius:9px;flex:none;"><span><a href="https://emchs07-prog.github.io/goodsordermatome-support/">グッズ注文まとめ</a><br><span style="font-size:.85em;opacity:.75;">部活のグッズの申込を集計して、配布用・発注用の表と集金表まで作ります</span></span></li>
+<li style="display:flex;gap:10px;align-items:center;margin:0 0 10px;list-style:none;"><img src="https://emchs07-prog.github.io/icons/hikidashimenu-support.png" alt="" width="36" height="36" style="border-radius:9px;flex:none;"><span><a href="https://emchs07-prog.github.io/hikidashimenu-support/">ひきだしメニュー</a><br><span style="font-size:.85em;opacity:.75;">デスクトップをダブルクリックすると、その場にアプリのメニュー</span></span></li>
+</ul>
+</section>
+<!-- この作者のほかのアプリ（ここまで） -->
+<footer>© 2026 Hideki Sato — 字幕チェック帳</footer>
+<!-- iPad などで向きを変えたとき、新しい幅に合わせて表示し直す（ここから） -->
+<script>(function(){var m=document.querySelector('meta[name="viewport"]');if(!m)return;var c='width=device-width, initial-scale=1';function refit(){m.setAttribute('content',c+', maximum-scale=1');setTimeout(function(){m.setAttribute('content',c);},500);}window.addEventListener('orientationchange',refit);if(window.screen&&screen.orientation&&screen.orientation.addEventListener){screen.orientation.addEventListener('change',refit);}})();</script>
+<!-- iPad などで向きを変えたとき、新しい幅に合わせて表示し直す（ここまで） -->
+</body>
+</html>
